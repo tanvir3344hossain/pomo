@@ -1,0 +1,538 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FocusSprint</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ font-family:Arial,sans-serif;
+ background:#f7f8fa;
+ color:#292b2f;
+}
+.app{display:flex;min-height:100vh}
+.sidebar{
+ width:210px;background:#f0f1f3;
+ padding:22px 12px;border-right:1px solid #ddd;
+ display:flex;flex-direction:column;
+}
+.brand{font-size:19px;font-weight:bold;margin:5px 12px 30px}
+.nav button{
+ width:100%;padding:13px;margin-bottom:5px;
+ border:0;border-radius:7px;text-align:left;
+ background:transparent;color:#444;cursor:pointer;
+}
+.nav button.active,.nav button:hover{background:#e3e5e8}
+.bottom{margin-top:auto}
+.main{flex:1;padding:28px;min-width:0}
+.page{display:none}
+.page.active{display:block}
+h1{font-size:25px;margin-top:0}
+.layout{
+ display:grid;
+ grid-template-columns:1.2fr .8fr;
+ gap:18px;
+}
+.panel{
+ background:white;border:1px solid #e7e8eb;
+ border-radius:12px;padding:20px;
+ margin-bottom:16px;
+}
+.mode{display:flex;gap:15px;align-items:center;flex-wrap:wrap}
+select,input{
+ padding:10px;border:1px solid #ddd;border-radius:6px;
+}
+.timer{
+ width:280px;height:280px;border-radius:50%;
+ border:10px solid #e7e7e7;
+ border-top-color:#dc262b;
+ margin:35px auto;
+ display:flex;align-items:center;justify-content:center;
+ flex-direction:column;
+}
+.time{font-size:55px;font-weight:bold}
+.phase{color:#777;margin-bottom:8px}
+button{cursor:pointer}
+.btn{
+ padding:12px 20px;border:1px solid #ddd;
+ background:white;border-radius:6px;margin:4px;
+}
+.primary{background:#dc262b;color:white;border-color:#dc262b}
+.teal{background:#247b83;color:white;border:0}
+.controls{text-align:center}
+.linked{text-align:center;color:#888}
+.queue input{width:80%}
+.task{
+ display:flex;gap:10px;align-items:center;
+ padding:10px 0;border-bottom:1px solid #eee;
+}
+.task span{flex:1}
+.task.done span{text-decoration:line-through;color:#999}
+.task button{border:0;background:transparent}
+.stats{
+ display:grid;grid-template-columns:repeat(4,1fr);gap:10px;
+}
+.stat{background:white;padding:18px;border:1px solid #eee;border-radius:10px}
+.stat small{color:#888}
+.stat h2{margin:8px 0 0}
+.chart{
+ display:flex;align-items:end;justify-content:space-around;
+ height:180px;padding:15px;border:1px solid #eee;
+ background:white;border-radius:10px;
+}
+.day{display:flex;flex-direction:column;align-items:center;height:100%;justify-content:end;gap:8px}
+.bar{width:28px;background:#e98f92;border-radius:5px 5px 0 0}
+.setting{display:flex;justify-content:space-between;margin:15px 0}
+@media(max-width:850px){
+ .layout{grid-template-columns:1fr}
+ .stats{grid-template-columns:repeat(2,1fr)}
+}
+@media(max-width:550px){
+ .sidebar{width:65px;padding:12px 5px}
+ .brand{font-size:0;margin:10px 0 25px}
+ .nav button{font-size:0;text-align:center;padding:13px 3px}
+ .main{padding:15px 10px}
+ .timer{width:230px;height:230px}
+ .time{font-size:43px}
+}
+</style>
+</head>
+
+<body>
+<div class="app">
+
+<aside class="sidebar">
+ <div class="brand">◉ FocusSprint</div>
+
+ <nav class="nav">
+  <button class="active" onclick="showPage('focus',this)">◴ Focus</button>
+  <button onclick="showPage('tasks',this)">☷ Tasks</button>
+  <button onclick="showPage('analytics',this)">▥ Analytics</button>
+  <button onclick="showPage('settings',this)">⚙ Settings</button>
+ </nav>
+
+ <div class="bottom">
+  <button class="btn" onclick="mini()">▣ Mini-Overlay</button>
+ </div>
+</aside>
+
+<main class="main">
+
+<!-- FOCUS PAGE -->
+<section class="page active" id="focus">
+<h1>Focus</h1>
+
+<div class="layout">
+<div class="panel">
+
+<div class="mode">
+<label><input type="radio" name="mode" checked> Pomodoro</label>
+<label><input type="radio" name="mode"> Flowtime</label>
+
+<select id="profile" onchange="changeDuration()">
+<option value="25">Classic Pomodoro (25m / 5m / 15m)</option>
+<option value="50">Deep Work (50m / 10m / 20m)</option>
+<option value="80">Long Study (80m / 15m / 25m)</option>
+<option value="120">Extended Focus (120m / 20m / 30m)</option>
+<option value="150">Study Marathon (150m / 25m / 30m)</option>
+<option value="200">Ultra Focus (200m / 30m / 40m)</option>
+</select>
+</div>
+
+<div class="timer">
+<div class="phase" id="phase">FOCUS</div>
+<div class="time" id="time">25:00</div>
+<div style="color:#dc262b;margin-top:10px">○ ○ ○ ○</div>
+</div>
+
+<p class="linked" id="linked">No task linked</p>
+
+<div class="controls">
+<button class="btn primary" id="start" onclick="startTimer()">Start Focus</button>
+<button class="btn" onclick="resetTimer()">Reset</button>
+<button class="btn" onclick="skipTimer()">Skip</button>
+<button class="btn" onclick="addFive()">+5 min</button>
+</div>
+
+<div class="panel" style="margin-top:35px">
+<div class="mode">
+<select id="sound">
+<option>Rain</option>
+<option>Brown Noise</option>
+<option>Cafe</option>
+<option>Forest</option>
+<option>Silence</option>
+</select>
+<label>Volume <input type="range" min="0" max="100" value="45"></label>
+</div>
+<p style="color:#999;font-size:12px">Ambient sound selection</p>
+</div>
+</div>
+
+<div class="panel queue">
+<h3>Today's Sprint Queue</h3>
+<div>
+<input id="taskInput" placeholder="+ Add a task for today">
+<button class="btn" onclick="addTask()">+</button>
+</div>
+<div id="taskList"></div>
+</div>
+
+</div>
+</section>
+
+<!-- TASK PAGE -->
+<section class="page" id="tasks">
+<h1>Tasks</h1>
+<div class="panel">
+<h3>Your Tasks</h3>
+<input id="taskInput2" placeholder="Write a task">
+<button class="btn teal" onclick="addTask2()">Add Task</button>
+<div id="allTasks"></div>
+</div>
+</section>
+
+<!-- ANALYTICS PAGE -->
+<section class="page" id="analytics">
+<h1>Analytics</h1>
+
+<div class="stats">
+<div class="stat"><small>Today Focus</small><h2 id="todayFocus">0m</h2></div>
+<div class="stat"><small>Today Sprints</small><h2 id="todaySprints">0</h2></div>
+<div class="stat"><small>7-Day Total</small><h2 id="weekTotal">0.0 h</h2></div>
+<div class="stat"><small>Current Streak</small><h2 id="streak">0 days</h2></div>
+</div>
+
+<h3>Last 7 days</h3>
+<div class="chart" id="chart"></div>
+
+<div class="panel" style="margin-top:20px">
+<h3>Pro Analytics ⭐</h3>
+<p>Focus history and statistics are saved locally.</p>
+<button class="btn teal" onclick="exportCSV()">Export CSV</button>
+</div>
+</section>
+
+<!-- SETTINGS PAGE -->
+<section class="page" id="settings">
+<h1>Settings</h1>
+
+<div class="panel">
+<h3>Timer Preferences</h3>
+
+<div class="setting">
+<label>Focus duration (minutes)</label>
+<input type="number" id="focusLength" value="25" min="1" max="300">
+</div>
+
+<div class="setting">
+<label>Short break (minutes)</label>
+<input type="number" id="shortBreak" value="5">
+</div>
+
+<div class="setting">
+<label>Long break (minutes)</label>
+<input type="number" id="longBreak" value="15">
+</div>
+
+<div class="setting">
+<label>Auto-start next session</label>
+<input type="checkbox" id="autoStart">
+</div>
+
+<button class="btn teal" onclick="saveSettings()">Save Settings</button>
+
+<hr>
+
+<h3>Appearance</h3>
+<select onchange="document.body.style.background=this.value">
+<option value="#f7f8fa">Light</option>
+<option value="#dfe5eb">Cool Gray</option>
+<option value="#e9e4d9">Warm</option>
+</select>
+
+</div>
+</section>
+
+</main>
+</div>
+
+<!-- MINI OVERLAY -->
+<div id="miniBox" class="panel" style="
+position:fixed;bottom:15px;right:15px;
+width:220px;display:none;box-shadow:0 5px 20px #0002">
+<h3 id="miniTime">25:00</h3>
+<p id="miniPhase">FOCUS</p>
+<button class="btn" onclick="startTimer()">Ⅱ</button>
+<button class="btn" onclick="skipTimer()">▷|</button>
+<button class="btn" onclick="mini()">×</button>
+</div>
+
+<script>
+let duration=25*60;
+let remaining=duration;
+let running=false;
+let timer=null;
+let phase="FOCUS";
+
+let tasks=JSON.parse(localStorage.getItem("fsTasks")||"[]");
+let history=JSON.parse(localStorage.getItem("fsHistory")||"[]");
+let selectedTask=null;
+
+function save(){
+ localStorage.setItem("fsTasks",JSON.stringify(tasks));
+ localStorage.setItem("fsHistory",JSON.stringify(history));
+}
+
+function showPage(id,btn){
+ document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+ document.querySelectorAll(".nav button").forEach(b=>b.classList.remove("active"));
+ document.getElementById(id).classList.add("active");
+ btn.classList.add("active");
+ if(id==="analytics")renderAnalytics();
+ if(id==="tasks")renderTasks();
+}
+
+function formatTime(s){
+ let m=Math.floor(s/60);
+ let sec=s%60;
+ return String(m).padStart(2,"0")+":"+String(sec).padStart(2,"0");
+}
+
+function renderTimer(){
+ document.getElementById("time").textContent=formatTime(remaining);
+ document.getElementById("phase").textContent=phase;
+ document.getElementById("start").textContent=running?"Pause":"Start Focus";
+ document.getElementById("miniTime").textContent=formatTime(remaining);
+ document.getElementById("miniPhase").textContent=phase;
+
+ let task=tasks.find(t=>t.id===selectedTask);
+ document.getElementById("linked").textContent=task?task.text:"No task linked";
+}
+
+function startTimer(){
+ if(running){
+  clearInterval(timer);
+  running=false;
+  renderTimer();
+  return;
+ }
+
+ if(remaining<=0)remaining=duration;
+ running=true;
+ renderTimer();
+
+ timer=setInterval(()=>{
+  remaining--;
+  renderTimer();
+
+  if(remaining<=0){
+   clearInterval(timer);
+   running=false;
+
+   if(phase==="FOCUS"){
+    history.push({
+     date:new Date().toLocaleDateString("en-CA"),
+     minutes:Math.round(duration/60)
+    });
+    save();
+    alert("Focus session completed! Great work!");
+    phase="SHORT BREAK";
+    duration=Number(document.getElementById("shortBreak").value)*60;
+   }else{
+    phase="FOCUS";
+    duration=Number(document.getElementById("profile").value)*60;
+   }
+
+   remaining=duration;
+   renderTimer();
+   renderAnalytics();
+  }
+ },1000);
+}
+
+function resetTimer(){
+ clearInterval(timer);
+ running=false;
+ remaining=duration;
+ renderTimer();
+}
+
+function skipTimer(){
+ clearInterval(timer);
+ running=false;
+
+ if(phase==="FOCUS"){
+  phase="SHORT BREAK";
+  duration=Number(document.getElementById("shortBreak").value)*60;
+ }else{
+  phase="FOCUS";
+  duration=Number(document.getElementById("profile").value)*60;
+ }
+
+ remaining=duration;
+ renderTimer();
+}
+
+function addFive(){
+ remaining+=300;
+ duration+=300;
+ renderTimer();
+}
+
+function changeDuration(){
+ clearInterval(timer);
+ running=false;
+ phase="FOCUS";
+ duration=Number(document.getElementById("profile").value)*60;
+ remaining=duration;
+ renderTimer();
+}
+
+function addTask(){
+ let input=document.getElementById("taskInput");
+ let text=input.value.trim();
+ if(!text)return;
+
+ tasks.push({id:Date.now(),text,done:false});
+ input.value="";
+ save();
+ renderTasks();
+}
+
+function addTask2(){
+ let input=document.getElementById("taskInput2");
+ let text=input.value.trim();
+ if(!text)return;
+ tasks.push({id:Date.now(),text,done:false});
+ input.value="";
+ save();
+ renderTasks();
+}
+
+function renderTasks(){
+ let html="";
+
+ tasks.forEach(t=>{
+  html+=`
+  <div class="task">
+   <input type="checkbox" ${t.done?"checked":""}
+   onchange="toggleTask(${t.id})">
+   <span>${escapeHTML(t.text)}</span>
+   <button onclick="linkTask(${t.id})">Link</button>
+   <button onclick="deleteTask(${t.id})">×</button>
+  </div>`;
+ });
+
+ document.getElementById("taskList").innerHTML=html;
+ document.getElementById("allTasks").innerHTML=html;
+ renderTimer();
+}
+
+function escapeHTML(s){
+ return s.replace(/[&<>"']/g,c=>({
+ "&":"&amp;","<":"&lt;",">":"&gt;",
+ '"':"&quot;","'":"&#39;"
+ })[c]);
+}
+
+function toggleTask(id){
+ let t=tasks.find(x=>x.id===id);
+ if(t)t.done=!t.done;
+ save();
+ renderTasks();
+}
+
+function deleteTask(id){
+ tasks=tasks.filter(t=>t.id!==id);
+ if(selectedTask===id)selectedTask=null;
+ save();
+ renderTasks();
+}
+
+function linkTask(id){
+ selectedTask=id;
+ renderTimer();
+}
+
+function renderAnalytics(){
+ let today=new Date().toLocaleDateString("en-CA");
+ let todayData=history.filter(h=>h.date===today);
+ let mins=todayData.reduce((a,b)=>a+b.minutes,0);
+
+ document.getElementById("todayFocus").textContent=mins+"m";
+ document.getElementById("todaySprints").textContent=todayData.length;
+
+ let week=[];
+ for(let i=6;i>=0;i--){
+  let d=new Date();
+  d.setDate(d.getDate()-i);
+  let key=d.toLocaleDateString("en-CA");
+  let total=history.filter(h=>h.date===key)
+   .reduce((a,b)=>a+b.minutes,0);
+  week.push({day:d.toLocaleDateString("en",{weekday:"short"}),mins:total});
+ }
+
+ let total=week.reduce((a,b)=>a+b.mins,0);
+ document.getElementById("weekTotal").textContent=(total/60).toFixed(1)+" h";
+
+ let streak=0;
+ for(let i=0;i<365;i++){
+  let d=new Date();
+  d.setDate(d.getDate()-i);
+  let key=d.toLocaleDateString("en-CA");
+  if(history.some(h=>h.date===key))streak++;
+  else if(i>0)break;
+ }
+ document.getElementById("streak").textContent=streak+" days";
+
+ let max=Math.max(60,...week.map(x=>x.mins));
+ document.getElementById("chart").innerHTML=week.map(x=>`
+  <div class="day">
+   <div class="bar" style="height:${x.mins/max*120}px"></div>
+   <small>${x.day}</small>
+  </div>
+ `).join("");
+}
+
+function saveSettings(){
+ let focus=Number(document.getElementById("focusLength").value);
+ if(focus<1||focus>300){
+  alert("Enter a focus duration between 1 and 300 minutes.");
+  return;
+ }
+ clearInterval(timer);
+ running=false;
+ duration=focus*60;
+ remaining=duration;
+ document.getElementById("profile").value=String(focus);
+ renderTimer();
+ alert("Settings saved!");
+}
+
+function mini(){
+ let box=document.getElementById("miniBox");
+ box.style.display=box.style.display==="none"?"block":"none";
+}
+
+function exportCSV(){
+ let csv="Date,Minutes\n";
+ history.forEach(h=>csv+=h.date+","+h.minutes+"\n");
+ let blob=new Blob([csv],{type:"text/csv"});
+ let a=document.createElement("a");
+ a.href=URL.createObjectURL(blob);
+ a.download="focussprint-history.csv";
+ a.click();
+ URL.revokeObjectURL(a.href);
+}
+
+renderTasks();
+renderTimer();
+renderAnalytics();
+</script>
+</body>
+</html>
